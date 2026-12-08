@@ -51,11 +51,6 @@ html.seen #boot{display:none}
 
 #prog{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,var(--pulse),var(--violet),var(--cool));transform-origin:0 50%;transform:scaleX(0);z-index:60}
 #glow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(139,123,255,.14),transparent 65%);transform:translate(-50%,-50%);left:-999px;top:-999px;z-index:0}
-#cur,#cur2{position:fixed;left:0;top:0;pointer-events:none;z-index:90;display:none}
-@media (pointer:fine){html.cur #cur,html.cur #cur2{display:block}html.cur body,html.cur a,html.cur button{cursor:none}}
-#cur{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--pulse)}
-#cur2{width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:1.5px solid rgba(111,211,255,.7);transition:width .25s,height .25s,margin .25s,background .25s}
-#cur2.big{width:64px;height:64px;margin:-32px 0 0 -32px;background:rgba(111,211,255,.08)}
 
 header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(8,12,24,.7);border-bottom:1px solid var(--line)}
 header.nav .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px;flex-wrap:wrap}
@@ -475,7 +470,6 @@ html.secret body::before{background:radial-gradient(900px circle at 85% 8%,rgba(
 <div id="boot" aria-hidden="true"><div class="b"><p>&gt; booting portfolio.exe</p><p>&gt; loading projects ... ok</p><p>&gt; connecting to pixels ... ok</p><p>&gt; ready.</p><div class="bar"><i></i></div></div></div>
 <div id="prog" aria-hidden="true"></div>
 <div id="glow" aria-hidden="true"></div>
-<div id="cur" aria-hidden="true"></div><div id="cur2" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 
 <header class="nav">
@@ -954,7 +948,6 @@ html.secret body::before{background:radial-gradient(900px circle at 85% 8%,rgba(
 (function(){
   var root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return [].slice.call((c||document).querySelectorAll(s))};
-  if(matchMedia('(pointer:fine)').matches)root.classList.add('cur');
 
   /* ---------- shared state ---------- */
   var S={sp:0,vel:0,secret:false,mx:innerWidth*.7,my:innerHeight*.4};
@@ -972,10 +965,8 @@ html.secret body::before{background:radial-gradient(900px circle at 85% 8%,rgba(
   $('#rota').innerHTML=h;
 
   /* ---------- pointer, cursor, progress ---------- */
-  var prog=$('#prog'),glow=$('#glow'),cur=$('#cur'),cur2=$('#cur2'),cx2=-99,cy2=-99;
+  var prog=$('#prog'),glow=$('#glow');
   addEventListener('pointermove',function(e){S.mx=e.clientX;S.my=e.clientY;glow.style.left=S.mx+'px';glow.style.top=S.my+'px'},{passive:true});
-  (function loop(){cx2+=(S.mx-cx2)*.18;cy2+=(S.my-cy2)*.18;cur.style.transform='translate('+S.mx+'px,'+S.my+'px)';cur2.style.transform='translate('+cx2+'px,'+cy2+'px)';requestAnimationFrame(loop)})();
-  document.addEventListener('pointerover',function(e){cur2.classList.toggle('big',!!e.target.closest('a,button,.panel,.nd'))});
 
   /* ---------- scroll: progress, ambient hue, stacked panels, journey line ---------- */
   var panels=$$('.panel'),tl=$('#tl'),miles=$$('.mile');
