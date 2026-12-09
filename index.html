@@ -1458,6 +1458,7 @@ html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
     if(email){items.push({g:'Contact',t:'Copy email address',s:email,ic:'@',k:'email mail copy contact',run:function(){var b=$('#copy');if(b)b.click()}});
       items.push({g:'Contact',t:'Send an email',s:email,ic:'@',k:'email mail write contact hire',run:function(){location.href='mailto:'+email}})}
     items.push({g:'Actions',t:'Show or hide the mascot',ic:'☺',k:'mascot character hide show dismiss sai',run:function(){if(window.mcToggle)window.mcToggle()}});
+    items.push({g:'Actions',t:'Replay the mascot intro',ic:'\u25b6',k:'mascot intro animation replay play wave welcome',run:function(){if(window.mcReplay)window.mcReplay()}});
     items.push({g:'Actions',t:'Ask the portfolio guide',ic:'?',k:'assistant chat ask question help guide',run:function(){openAI()}});
   }
   function score(it,q){var hay=(it.t+' '+(it.s||'')).toLowerCase(),sc=0,ok=true;
@@ -1572,6 +1573,8 @@ html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
     if(v){clearT();stage.classList.remove('on');skip.classList.remove('on');hide(dockB);busy=false}else{setPose(0);say('Hi again! Click me to ask about my work.',0,4200)}
     $('#mc-x').setAttribute('aria-label',v?'Show the mascot':'Hide the mascot')}
   window.mcToggle=function(){setOff(!off)};
+  window.mcReplay=function(){if(reduce){setOff(false);say('Hi! Namaste 🙏 Welcome to my portfolio!',1,5000);return}clearT();hide(dockB);if(off)setOff(false);stage.classList.remove('on');intro(false)};
+  if(!reduce)setInterval(function(){if(off||busy||doc.hidden||ai.classList.contains('on'))return;var p=[1,3,1,3][Math.floor(Math.random()*4)];setPose(p);[aib,fab].forEach(function(b){b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')});clearTimeout(hideT);hideT=setTimeout(function(){setPose(0)},1800)},9000);
   $('#mc-x').addEventListener('click',function(e){e.stopPropagation();setOff(true)});
   /* click interaction */
   [aib,fab].forEach(function(b){b.addEventListener('click',function(){if(off)return;b.classList.remove('hop');void b.offsetWidth;if(!reduce)b.classList.add('hop');
@@ -1580,20 +1583,21 @@ html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
   /* intro */
   function endIntro(){clearT();root.classList.remove('mc-intro');stage.classList.remove('on','walk','out');skip.classList.remove('on');hide(sb);busy=false;LS.set('mcSeen','1');setPose(0);
     if(!off)T(function(){say('Click me if you want to ask about my work.',0,5200)},400)}
-  function intro(){
+  function intro(short){
     busy=true;root.classList.add('mc-intro');var mh=mq.matches?140:190,w=mh*.9135,x0=mq.matches?12:Math.max(28,innerWidth*.14),x1=Math.max(x0+80,innerWidth-w-(mq.matches?66:124));
     stage.style.setProperty('--mh',mh+'px');stage.style.transition='none';stage.style.transform='translate3d('+x0+'px,0,0)';stage.classList.remove('out','walk');stage.classList.add('on');skip.classList.add('on');
     mj.className='mcj drop';setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});
-    T(function(){mj.className='mcj wave';setPose(0);sp.forEach(function(e,i){e.classList.toggle('on',i===0)});bubble(sb,'Hi! Namaste 🙏 Welcome to my portfolio!',0,true)},950);
+    T(function(){mj.className='mcj wave';setPose(0);sp.forEach(function(e,i){e.classList.toggle('on',i===0)});bubble(sb,short?'Welcome back! 🙏':'Hi! Namaste 🙏 Welcome to my portfolio!',0,true);if(short)T(function(){mj.className='mcj jump';setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});T(function(){stage.classList.add('out');T(endIntro,520)},1500)},2300)},950);
+    if(short)return;
     T(function(){mj.className='mcj';setPose(1);sp.forEach(function(e,i){e.classList.toggle('on',i===1)});bubble(sb,'Namaste 🙏',0,true)},4300);
     T(function(){hide(sb);setPose(2);sp.forEach(function(e,i){e.classList.toggle('on',i===2)});stage.classList.add('walk');
       var d=Math.max(3800,Math.round((x1-x0)/innerWidth*7000));stage.style.transition='transform '+d+'ms cubic-bezier(.4,.1,.6,.9)';stage.style.transform='translate3d('+x1+'px,0,0)';
       T(function(){stage.classList.remove('walk');setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});mj.className='mcj jump';bubble(sb,'Ready when you are!',0,true);
         T(function(){stage.classList.add('out');T(endIntro,520)},1900)},d+60)},6400);
   }
-  function startWhenReady(){var n=0;(function w(){var b=$('#boot'),gone=!b||getComputedStyle(b).display==='none'||getComputedStyle(b).opacity==='0'||!b.offsetParent;
+  function startWhenReady(){var n=0;(function w(){var b=$('#boot'),cs=b&&getComputedStyle(b),gone=!b||cs.display==='none'||cs.opacity==='0'||cs.visibility==='hidden';
     if((gone&&!doc.hidden)||n>28){if(!LS.get('mcSeen')&&!off){if(reduce){setPose(0);bubble(dockB,'Hi! Namaste 🙏 Welcome to my portfolio!',6000);LS.set('mcSeen','1')}else intro()}
-      else if(!off&&!LS.sget('mcHi')){LS.sset('mcHi','1');T(function(){say('Hi again! Click me to ask about my work.',0,4500)},1200)}}
+      else if(!off&&!LS.sget('mcHi')){LS.sset('mcHi','1');if(reduce)T(function(){say('Hi again! Click me to ask about my work.',0,4500)},1200);else intro(true)}}
     else{n++;setTimeout(w,200)}})()}
   skip.addEventListener('click',endIntro);
   /* contextual reactions */
