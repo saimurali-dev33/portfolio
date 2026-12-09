@@ -629,9 +629,9 @@ html.mc-off #fx-ai .hd .mav{display:none}
 #mc-stage{position:fixed;left:0;top:64px;z-index:75;pointer-events:none;display:none;--mh:190px;width:calc(var(--mh)*.9135);height:var(--mh)}
 #mc-stage.on{display:block}
 #mc-stage .mcj{position:absolute;inset:0}
-#mc-stage .mcj.drop{animation:mcdrop .95s var(--spring) both}
+#mc-stage .mcj.drop{animation:mcdrop 1.35s both}
 #mc-stage .mcj.jump{animation:mcjump .8s ease-in-out 2}
-@keyframes mcdrop{from{transform:translateY(-340px)}to{transform:none}}
+@keyframes mcdrop{0%{transform:translateY(-360px);animation-timing-function:cubic-bezier(.5,0,1,.6)}46%{transform:none;animation-timing-function:cubic-bezier(0,.5,.5,1)}62%{transform:translateY(-44px);animation-timing-function:cubic-bezier(.5,0,1,.6)}77%{transform:none;animation-timing-function:cubic-bezier(0,.5,.5,1)}88%{transform:translateY(-12px);animation-timing-function:cubic-bezier(.5,0,1,.6)}100%{transform:none}}
 @keyframes mcjump{40%{transform:translateY(-34px)}70%{transform:translateY(0)}}
 #mc-stage .mcb2{position:absolute;inset:0;transform-origin:50% 100%;animation:mcbreath 3.2s ease-in-out infinite}
 #mc-stage.walk .mcb2{animation:mcstep .52s ease-in-out infinite}
@@ -656,6 +656,21 @@ html.mc-off #fx-ai .hd .mav{display:none}
 html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
 @media(max-width:700px){#fx:not(.open) .mcx{display:none}}
 .vitals{position:relative}.vitals>svg{position:absolute}
+
+#mc-stage .mcsh{position:absolute;left:18%;right:18%;bottom:-6px;height:14px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(139,123,255,.18) 55%,transparent 72%);filter:blur(2px);transform-origin:50% 50%}
+#mc-stage[data-act=drop] .mcsh{animation:mcshd 1.35s both}
+#mc-stage[data-act=jump] .mcsh{animation:mcshj .8s ease-in-out 2}
+#mc-stage[data-act=walk] .mcsh{animation:mcshw .52s ease-in-out infinite}
+@keyframes mcshd{0%{transform:scale(.2);opacity:0}46%{transform:scale(1);opacity:1}62%{transform:scale(.6);opacity:.6}77%{transform:scale(1)}88%{transform:scale(.85)}100%{transform:scale(1)}}
+@keyframes mcshj{40%{transform:scale(.6);opacity:.5}70%{transform:none;opacity:1}}
+@keyframes mcshw{50%{transform:scale(.82);opacity:.7}}
+#mc-stage .mcj.bow{animation:mcbow 1.7s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes mcbow{0%,100%{transform:rotate(0)}35%,60%{transform:rotate(5deg) translateY(2px)}}
+#mc-stage .mcj.wave{animation:none}
+.dust{position:absolute;bottom:2px;width:10px;height:10px;border-radius:50%;background:rgba(170,160,255,.45);filter:blur(1.5px);pointer-events:none;animation:mcdust .7s ease-out forwards}
+@keyframes mcdust{to{transform:translate(-26px,-14px) scale(2.2);opacity:0}}
+.mav img{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform .18s ease-out}
+@media(prefers-reduced-motion:reduce){.dust{display:none}#mc-stage .mcsh{animation:none!important}}
 </style>
 <script>try{if(sessionStorage.getItem("seen"))document.documentElement.classList.add("seen");else sessionStorage.setItem("seen","1")}catch(e){}</script>
 </head>
@@ -1366,7 +1381,7 @@ html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
 </div>
 
 
-<div id="mc-stage" aria-hidden="true"><div class="mcj"><div class="mcb2"><img class="sp on" alt="" width="475" height="520"><img class="sp" alt="" width="475" height="520"><img class="sp" alt="" width="475" height="520"><img class="sp" alt="" width="475" height="520"></div></div><div class="mcb" id="mc-sb"></div></div>
+<div id="mc-stage" aria-hidden="true"><div class="mcsh"></div><div class="mcj"><div class="mcb2"><img class="sp on" alt="" width="475" height="520"><img class="sp" alt="" width="475" height="520"><img class="sp" alt="" width="475" height="520"><img class="sp" alt="" width="475" height="520"></div></div><div class="mcb" id="mc-sb"></div></div>
 <button type="button" id="mc-skip">Skip intro</button>
 <div id="mc-dock" class="mcb" role="status" aria-live="polite"></div>
 <div id="fx-pal" aria-hidden="true">
@@ -1567,19 +1582,26 @@ html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
     hide(dockB);setPose(ai.classList.contains('on')||b===fab?0:0)})});
   if(ai)new MutationObserver(function(){if(off)return;if(ai.classList.contains('on')){setPose(0);hide(dockB)}else{setPose(1);setTimeout(function(){if(!ai.classList.contains('on'))setPose(0)},2500)}}).observe(ai,{attributes:true,attributeFilter:['class']});
   /* intro */
-  function endIntro(){clearT();root.classList.remove('mc-intro');stage.classList.remove('on','walk','out');skip.classList.remove('on');hide(sb);busy=false;LS.set('mcSeen','1');setPose(0);
+  function endIntro(){clearT();stopWave();stopDust();act('');root.classList.remove('mc-intro');stage.classList.remove('on','walk','out');skip.classList.remove('on');hide(sb);busy=false;LS.set('mcSeen','1');setPose(0);
     if(!off)T(function(){say('Click me if you want to ask about my work.',0,5200)},400)}
+  function stagePose(n){sp.forEach(function(e,i){e.classList.toggle('on',i===n)})}
+  var waveT=0,dustT=0;
+  function act(a){stage.dataset.act=a||''}
+  function startWave(){clearInterval(waveT);var k=0;waveT=setInterval(function(){k^=1;stagePose(k?3:0)},430)}
+  function stopWave(){clearInterval(waveT)}
+  function startDust(){clearInterval(dustT);dustT=setInterval(function(){var d=doc.createElement('span');d.className='dust';d.style.left=(30+Math.random()*30)+'%';stage.appendChild(d);setTimeout(function(){d.remove()},720)},270)}
+  function stopDust(){clearInterval(dustT)}
   function intro(short){
     busy=true;root.classList.add('mc-intro');var mh=mq.matches?140:190,w=mh*.9135,x0=mq.matches?12:Math.max(28,innerWidth*.14),x1=Math.max(x0+80,innerWidth-w-(mq.matches?66:124));
     stage.style.setProperty('--mh',mh+'px');stage.style.transition='none';stage.style.transform='translate3d('+x0+'px,0,0)';stage.classList.remove('out','walk');stage.classList.add('on');skip.classList.add('on');
-    mj.className='mcj drop';setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});
-    T(function(){mj.className='mcj wave';setPose(0);sp.forEach(function(e,i){e.classList.toggle('on',i===0)});bubble(sb,short?'Welcome back! 🙏':'Hi! Namaste 🙏 Welcome to my portfolio!',0,true);if(short)T(function(){mj.className='mcj jump';setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});T(function(){stage.classList.add('out');T(endIntro,520)},1500)},2300)},950);
+    mj.className='mcj drop';act('drop');setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});
+    T(function(){mj.className='mcj wave';act('');setPose(0);stagePose(0);startWave();bubble(sb,short?'Welcome back! 🙏':'Hi! Namaste 🙏 Welcome to my portfolio!',0,true);if(short)T(function(){stopWave();mj.className='mcj jump';act('jump');setPose(3);stagePose(3);T(function(){stage.classList.add('out');T(endIntro,520)},1500)},2300)},1400);
     if(short)return;
-    T(function(){mj.className='mcj';setPose(1);sp.forEach(function(e,i){e.classList.toggle('on',i===1)});bubble(sb,'Namaste 🙏',0,true)},4300);
-    T(function(){hide(sb);setPose(2);sp.forEach(function(e,i){e.classList.toggle('on',i===2)});stage.classList.add('walk');
+    T(function(){stopWave();mj.className='mcj bow';act('');setPose(1);stagePose(1);bubble(sb,'Namaste 🙏',0,true)},4800);
+    T(function(){hide(sb);mj.className='mcj';setPose(2);stagePose(2);act('walk');startDust();stage.classList.add('walk');
       var d=Math.max(3800,Math.round((x1-x0)/innerWidth*7000));stage.style.transition='transform '+d+'ms cubic-bezier(.4,.1,.6,.9)';stage.style.transform='translate3d('+x1+'px,0,0)';
-      T(function(){stage.classList.remove('walk');setPose(3);sp.forEach(function(e,i){e.classList.toggle('on',i===3)});mj.className='mcj jump';bubble(sb,'Ready when you are!',0,true);
-        T(function(){stage.classList.add('out');T(endIntro,520)},1900)},d+60)},6400);
+      T(function(){stopDust();stage.classList.remove('walk');setPose(3);stagePose(3);act('jump');mj.className='mcj jump';bubble(sb,'Ready when you are!',0,true);
+        T(function(){stage.classList.add('out');T(endIntro,520)},1900)},d+60)},6900);
   }
   function startWhenReady(){var n=0;(function w(){var b=$('#boot'),cs=b&&getComputedStyle(b),gone=!b||cs.display==='none'||cs.opacity==='0'||cs.visibility==='hidden';
     if((gone&&!doc.hidden)||n>28){if(!LS.get('mcSeen')&&!off){if(reduce){setPose(0);bubble(dockB,'Hi! Namaste 🙏 Welcome to my portfolio!',6000);LS.set('mcSeen','1')}else intro()}
@@ -1596,6 +1618,7 @@ html.mc-intro #fx-ai-b .mav,html.mc-intro #fx-fab .mav{opacity:0}
     $$('.panel').forEach(function(p,i){p.dataset.mi=i;po.observe(p)})}
   /* farewell (desktop only) */
   var fare=false;if(matchMedia('(hover:hover)').matches)doc.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<=0&&!fare&&!busy&&!off&&LS.get('mcSeen')){fare=true;last=0;say('Thanks for visiting! Namaste 🙏',1,4500)}});
+  if(!reduce&&matchMedia('(hover:hover)').matches)doc.addEventListener('pointermove',function(e){avs.forEach(function(a){var r=a.getBoundingClientRect();if(!r.width)return;var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.max(1,Math.hypot(dx,dy)),m=Math.min(1,d/260)*3,im=$('img',a);im.style.setProperty('--ox',(dx/d*m).toFixed(1)+'px');im.style.setProperty('--oy',(dy/d*m*.7).toFixed(1)+'px')})},{passive:true});
   /* init */
   root.classList.toggle('mc-off',off);$('#mc-x').setAttribute('aria-label',off?'Show the mascot':'Hide the mascot');setPose(0);
   if(!off)startWhenReady();
