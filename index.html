@@ -531,7 +531,7 @@ html.secret body::before{background:radial-gradient(900px circle at 85% 8%,rgba(
 #fx-vb{position:absolute;right:76px;bottom:84px;display:none;align-items:center;gap:6px;padding:8px;border-radius:var(--fx-r);border:1px solid var(--fx-edge);background:var(--fx-glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.5);pointer-events:auto;font:12px var(--mono)}
 #fx-vb.on{display:flex;animation:fxin .35s var(--spring)}
 #fx-vb .fxb{height:36px;min-width:36px;padding:0 10px;border-radius:10px}
-#fx-vb .st{color:var(--muted);padding:0 8px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fx-vb select{max-width:150px;height:36px;border-radius:10px;border:1px solid var(--fx-edge);background:rgba(8,12,28,.8);color:var(--text);font:11px var(--mono);padding:0 6px}#fx-vb .st{color:var(--muted);padding:0 8px;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes fxin{from{opacity:0;transform:translateY(10px) scale(.96)}}
 /* palette */
 #fx-pal{position:fixed;inset:0;z-index:120;display:none;align-items:flex-start;justify-content:center;padding:14vh 16px 16px;background:radial-gradient(700px circle at 50% 20%,rgba(139,123,255,.16),transparent 60%),rgba(3,5,14,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -1384,7 +1384,7 @@ html.secret{--fx-edge:rgba(57,255,136,.35);--fx-glass:rgba(4,17,9,.72)}
     <button type="button" class="fxb" id="fx-play" aria-label="Read current section aloud" title="Read this section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg></button>
     <button type="button" class="fxb" id="fx-pause" aria-label="Pause" title="Pause" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
     <button type="button" class="fxb" id="fx-stop" aria-label="Stop" title="Stop" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
-    <span class="st" id="fx-vs" aria-live="polite">Read this section</span>
+    <select id="fx-vsel" aria-label="Voice" hidden></select><span class="st" id="fx-vs" aria-live="polite">Read this section</span>
   </div>
   <div class="fx-r">
     <button type="button" id="fx-ai-b" class="fxb" aria-haspopup="dialog" aria-expanded="false" aria-controls="fx-ai" aria-label="Open portfolio guide" title="Ask about my work"><i></i></button>
@@ -1513,10 +1513,12 @@ html.secret{--fx-edge:rgba(57,255,136,.35);--fx-glass:rgba(4,17,9,.72)}
     secs.forEach(function(s){var r=s.getBoundingClientRect();if(r.top<=m)best=s});
     var id=best.classList.contains('hero')?'#top':'#'+best.id;return{el:best,name:secNames[id]||'this section'}}
   function sentences(t){return t.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[t]}
+  var PR=[[/Next\.js/g,'Next J S'],[/Node\.js/g,'Node J S'],[/GraphQL/g,'Graph Q L'],[/XState/g,'X State'],[/UHID/g,'U H I D'],[/pgvector/gi,'P G vector'],[/\bRAG\b/g,'R A G'],[/FHIR/g,'fire'],[/\bSQL\b/g,'S Q L'],[/\bAPI\b/g,'A P I'],[/\bAWS\b/g,'A W S'],[/\bCT\b/g,'C T'],[/\bMRI\b/g,'M R I'],[/\bPHI\b/g,'P H I'],[/\bEWS\b/g,'E W S'],[/\bGPA\b/g,'G P A'],[/TypeScript/g,'Type Script'],[/JavaScript/g,'Java Script'],[/\bUI\b/g,'U I'],[/\u2212/g,'minus '],[/\s*[\u00b7\u2192\u2197|]\s*/g,', '],[/\s*[()]\s*/g,', '],[/&/g,' and ']];
+  function speakable(t){PR.forEach(function(p){t=t.replace(p[0],p[1])});return t.replace(/\s{2,}/g,' ').replace(/,\s*,/g,',').trim()}
   function collect(el){var out=[];$$('h1,h2,h3,p,li',el).forEach(function(n){
-      if(n.closest('[aria-hidden="true"],.ide,pre,.uni,.tl .yr,canvas'))return;if(n.offsetParent===null)return;
+      if(n.closest('[aria-hidden="true"],.ide,pre,.uni,.tl .yr,canvas,.tags,.no,.note,.cap2,.hint,.pl,.links,.cta,.status,.role,.notes,.sklist .sk h3'))return;if(n.offsetParent===null)return;
       if(n.closest('li')&&n.tagName!=='LI')return;
-      var t=n.tagName==='H1'?(n.getAttribute('aria-label')||''):txt(n);t=t.replace(/\s*[→↗]\s*/g,', ').trim();
+      var t=n.tagName==='H1'?(n.getAttribute('aria-label')||''):txt(n);t=speakable(t);
       if(t.length<2)return;if(!/[.!?:]$/.test(t))t+='.';out.push(t)});
     var parts=[];out.forEach(function(t){sentences(t).forEach(function(s){s=s.trim();while(s.length>190){var c=s.lastIndexOf(' ',190);if(c<40)c=190;parts.push(s.slice(0,c));s=s.slice(c).trim()}if(s)parts.push(s)})});return parts}
   function ui(){
@@ -1525,10 +1527,21 @@ html.secret{--fx-edge:rgba(57,255,136,.35);--fx-glass:rgba(4,17,9,.72)}
     bPause.setAttribute('aria-label',pa?'Resume':'Pause');bPause.title=pa?'Resume':'Pause';$('svg',bPause).innerHTML=pa?icPlay:icPause;
     vo.setAttribute('aria-pressed',on);bPlay.setAttribute('aria-label',on?'Read the current section instead':'Read current section aloud')}
   function stopRead(msg){run_++;state='idle';queue=[];if(synth)synth.cancel();vs.textContent=msg||'Read this section';ui()}
+  var voices=[],vsel=$('#fx-vsel'),BAD=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+  function vScore(v){var n=v.name+' '+v.lang,sc=0;if(BAD.test(v.name))return -9;
+    if(/^en/i.test(v.lang))sc+=5;else return -5;if(/en[-_]IN/i.test(v.lang))sc+=3;else if(/en[-_]US|en[-_]GB/i.test(v.lang))sc+=2;
+    if(/natural|neural|online|premium|enhanced|siri/i.test(n))sc+=8;if(/google/i.test(n))sc+=4;if(/samantha|daniel|karen|moira|aria|jenny|guy|ava|zoe|serena|rishi|veena|neerja|prabhat/i.test(n))sc+=3;if(!v.localService)sc+=1;if(/compact/i.test(n))sc-=3;return sc}
+  function loadVoices(){if(!synth)return;voices=synth.getVoices().filter(function(v){return vScore(v)>0}).sort(function(a,b){return vScore(b)-vScore(a)});
+    var saved='';try{saved=localStorage.getItem('fxvoice')||''}catch(e){}
+    vsel.textContent='';voices.forEach(function(v){var o=doc.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^(Microsoft|Google)\s*/,'')+' ('+v.lang+')';vsel.appendChild(o)});
+    if(saved&&voices.some(function(v){return v.name===saved}))vsel.value=saved;vsel.hidden=voices.length<2}
+  if(synth){loadVoices();if(synth.addEventListener)synth.addEventListener('voiceschanged',loadVoices)}
+  vsel.addEventListener('change',function(){try{localStorage.setItem('fxvoice',vsel.value)}catch(e){}if(state!=='idle')startRead()});
+  function pickVoice(){var n=vsel.value;return voices.filter(function(v){return v.name===n})[0]||voices[0]||null}
   function startRead(){if(!synth)return;var c=curSection(),parts=collect(c.el);if(!parts.length){vs.textContent='Nothing to read here';return}
     run_++;var id=run_;synth.cancel();queue=parts.slice();state='speaking';vs.textContent='Reading: '+c.name;ui();
     (function next(){if(id!==run_)return;if(!queue.length){state='idle';vs.textContent='Finished: '+c.name;ui();return}
-      var u=new SpeechSynthesisUtterance(queue.shift());u.lang='en-US';u.onend=function(){next()};u.onerror=function(e){if(id===run_&&e.error!=='interrupted'&&e.error!=='canceled'){stopRead('Audio unavailable')}};
+      var u=new SpeechSynthesisUtterance(queue.shift()),pv=pickVoice();if(pv){u.voice=pv;u.lang=pv.lang}else u.lang='en-US';u.rate=.95;u.pitch=1;u.onend=function(){next()};u.onerror=function(e){if(id===run_&&e.error!=='interrupted'&&e.error!=='canceled'){stopRead('Audio unavailable')}};
       synth.speak(u)})()}
   bPlay.addEventListener('click',startRead);
   bPause.addEventListener('click',function(){if(state==='speaking'){synth.pause();state='paused';vs.textContent='Paused'}else if(state==='paused'){synth.resume();state='speaking';vs.textContent='Reading…'}ui()});
